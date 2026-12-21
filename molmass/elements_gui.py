@@ -1,6 +1,6 @@
 # elements_gui.py
 
-# Copyright (c) 2005-2026, Christoph Gohlke
+# Copyright (c) 2005-2027, Christoph Gohlke
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -28,6 +28,10 @@
 # CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
+
+# Any code or documentation derived from this source or its documentation,
+# including ports, translations, and reimplementations, whether produced by
+# humans or AI, MUST retain the above copyright notice and the license text.
 
 """Periodic Table of Elements desktop application.
 
@@ -152,8 +156,8 @@ class MainFrame(wx.Frame):
         self.table = PeriodicPanel(self, -1)
         self.disclose = DisclosureCtrl(self.table, -1, '')
         self.table.AddCtrl(self.disclose)
-        self.notebook.AddPage(self.description, 'Description')
         self.notebook.AddPage(self.details, 'Properties')
+        self.notebook.AddPage(self.description, 'Description')
 
         # event bindings
         self.Bind(wx.EVT_MENU, self.OnExit, id=wx.ID_EXIT)
@@ -186,7 +190,7 @@ class MainFrame(wx.Frame):
             border,
         )
 
-        self.notebook.SetSelection(1)
+        self.notebook.SetSelection(0)
         self.SetAutoLayout(True)
         self.SetSizerAndFit(self.sizer, True)
         self.sizer.SetSizeHints(self)
@@ -274,12 +278,14 @@ class PeriodicPanel(wx.Panel):
         rows = len(PeriodicPanel.LAYOUT.splitlines()) - 2
         cols = len(PeriodicPanel.LAYOUT.splitlines()[1].split())
         self.sizer = wx.FlexGridSizer(rows, cols, 0, 0)
-        self.buttons = list(range(len(ELEMENTS)))
+        self.buttons: list[ElementButton | int] = list(range(len(ELEMENTS)))
         self.selected = -1
         self.info = ElementPanel(self, -1, pos=(0, 0))
         spacer = self.FromDIP(SPACER)
 
         # create element buttons
+        width: int
+        height: int
         width, height = self.info.Size
         buttonsize = max(
             math.ceil((width + 4) / 9.0),
@@ -377,6 +383,7 @@ class PeriodicPanel(wx.Panel):
         if self.selected < 0:
             return
         button = self.buttons[self.selected]
+        assert isinstance(button, ElementButton)
         button.SetToggle(button.up)
 
     def OnSelect(self, evt):
@@ -388,7 +395,9 @@ class PeriodicPanel(wx.Panel):
             return
         # reset old selection
         if self.selected >= 0:
-            self.buttons[self.selected].SetToggle(False)
+            button = self.buttons[self.selected]
+            assert isinstance(button, ElementButton)
+            button.SetToggle(False)
         # highlight new selection
         self.selected = select
         self.buttons[select].SetToggle(True)
@@ -833,6 +842,8 @@ class ElementButton(buttons.GenToggleButton):
         self.color = color
 
     def OnPaint(self, evt):
+        width: int
+        height: int
         width, height = self.GetClientSize()
         dc = wx.BufferedPaintDC(self)
         brush = wx.Brush(self.GetBackgroundColour(), wx.BRUSHSTYLE_SOLID)
@@ -851,7 +862,7 @@ class ElementButton(buttons.GenToggleButton):
         if self.hasFocus and self.useFocusInd:
             self.DrawFocusIndicator(dc, width, height)
 
-    def DrawLabel(self, dc, width, height):
+    def DrawLabel(self, dc, width, height, dx=0, dy=0):
         font = self.GetFont()
         font.SetWeight(wx.FONTWEIGHT_BOLD)
         dc.SetFont(font)
@@ -883,6 +894,8 @@ class ElementButton(buttons.GenToggleButton):
 
 class LabeledCtrl(wx.BoxSizer):
     """BoxSizer containing label, control, and unit."""
+
+    unit: wx.StaticText | None
 
     def __init__(self, parent, control, label, unit=None, space='  ', **kwds):
         wx.BoxSizer.__init__(self, wx.HORIZONTAL)
@@ -930,6 +943,8 @@ class DisclosureCtrl(buttons.GenToggleButton):
         self.SetToolTip('Show' if self.up else 'Hide')
 
     def DoGetBestSize(self):
+        width: int
+        height: int
         size = self.FromDIP(13)
         label = self.GetLabel()
         if not label:
@@ -941,6 +956,8 @@ class DisclosureCtrl(buttons.GenToggleButton):
         )
 
     def OnPaint(self, evt):
+        width: int
+        height: int
         width, height = self.GetClientSize()
         dc = wx.BufferedPaintDC(self)
         dc.SetBackground(
@@ -1006,7 +1023,9 @@ class SelectionEvent(wx.PyCommandEvent):
 
 
 PTE_EVT_ELE_CHANGED = wx.NewEventType()
-EVT_ELE_CHANGED = wx.PyEventBinder(PTE_EVT_ELE_CHANGED, 1)
+EVT_ELE_CHANGED: wx.PyEventBinder[SelectionEvent] = wx.PyEventBinder(
+    PTE_EVT_ELE_CHANGED, 1
+)
 
 SPACER = 12 if wx.Platform == '__WXMAC__' else 10
 BORDER = 22 if wx.Platform == '__WXMAC__' else 10
