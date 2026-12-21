@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # molmass/web.py
 
-# Copyright (c) 2005-2026, Christoph Gohlke
+# Copyright (c) 2005-2027, Christoph Gohlke
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -29,6 +29,10 @@
 # CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
+
+# Any code or documentation derived from this source or its documentation,
+# including ports, translations, and reimplementations, whether produced by
+# humans or AI, MUST retain the above copyright notice and the license text.
 
 """Molecular Mass Calculator web application.
 
@@ -141,8 +145,8 @@ a:hover {{text-decoration: underline; color: #E00000;}}
 HELP = """<h2 class="hidden">Help</h2>
 <p>This web application calculates the molecular mass (average,
 monoisotopic, and nominal), the elemental composition, and the mass
-distribution spectrum of a molecule given by its chemical formula, relative
-element weights, or sequence.</p>
+distribution spectrum of a molecule given by its chemical formula,
+relative element weights, or sequence.</p>
 <p>Calculations are based on the
 <a href="?q=isotopes" rel="nofollow">isotopic composition of the elements</a>.
 Mass deficiency due to chemical bonding is not considered.
