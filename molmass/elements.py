@@ -1,6 +1,6 @@
 # molmass/elements.py
 
-# Copyright (c) 2005-2026, Christoph Gohlke
+# Copyright (c) 2005-2027, Christoph Gohlke
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -29,6 +29,10 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# Any code or documentation derived from this source or its documentation,
+# including ports, translations, and reimplementations, whether produced by
+# humans or AI, MUST retain the above copyright notice and the license text.
+
 """Properties of the chemical elements.
 
 Chemical elements, particles, and isotopes are represented as Python class
@@ -43,7 +47,7 @@ interval atomic weights, masses are calculated from the isotopic
 compositions and uncertainties are half the interval widths. For elements
 without standard atomic weight, masses are those of the listed isotope.
 Particle masses are CODATA 2022 values [4]_. Other properties are from
-mostly Wikipedia [5]_.
+mostly from Wikipedia [5]_.
 
 .. [1] Atomic Mass Evaluation (AME2020). Atomic Mass Data Center.
    https://www-nds.iaea.org/amdc/
@@ -61,7 +65,7 @@ mostly Wikipedia [5]_.
 
 from __future__ import annotations
 
-__version__ = '2026.10.31'
+__version__ = '2027.1.1'
 
 __all__ = [
     'ELECTRON',
@@ -78,7 +82,7 @@ __all__ = [
 
 from dataclasses import dataclass
 from functools import cached_property
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -138,7 +142,7 @@ class Element:
     """Melting temperature in K."""
 
     density: float
-    """Density at 295K in g/cm3 (solids and liquids) or g/L (gases)."""
+    """Density at 295 K in g/cm3 (solids and liquids) or g/L (gases)."""
 
     eleconfig: str
     """Ground state electron configuration."""
@@ -267,6 +271,7 @@ class Element:
             msg = f'{self.symbol} - sum of isotope abundances != 1.0'
             raise ValueError(msg)
 
+    @override
     def __repr__(self) -> str:
         ionenergy_list = []
         for i, j in enumerate(self.ionenergy):
@@ -322,6 +327,7 @@ class Element:
             )
         )
 
+    @override
     def __str__(self) -> str:
         return self.name
 
@@ -360,12 +366,13 @@ class Particle:
     mass: float
     """Relative mass.
 
-    The ratio of the mass of the particle to 1/12 of the mass of an 12C atom.
+    The ratio of the mass of the particle to 1/12 of the mass of a 12C atom.
     """
 
     charge: float
-    """Electric charge in coulomb."""
+    """Electric charge in coulombs."""
 
+    @override
     def __str__(self) -> str:
         return self.name
 
@@ -411,6 +418,7 @@ class Elements:
         #         raise KeyError
         return self._dict[key]
 
+    @override
     def __repr__(self) -> str:
         elements = ',\n    '.join(
             '\n    '.join(line for line in repr(element).splitlines())
@@ -418,6 +426,7 @@ class Elements:
         )
         return f'Elements(\n    {elements},\n)'
 
+    @override
     def __str__(self) -> str:
         return '[{}]'.format(', '.join(ele.symbol for ele in self._list))
 
@@ -490,7 +499,7 @@ ELEMENTS: Elements = Elements(
         tboil=4275.0, tmelt=2365.0, density=2.46,
         eleconfig='[He] 2s2 2p',
         oxistates='3*',
-        ionenergy=(8.298, 25.154, 37.93, 59.368, 340.217),
+        ionenergy=(8.298, 25.154, 37.93, 259.374, 340.217),
         isotopes={
             10: Isotope(10.012936862, 0.199, 10),
             11: Isotope(11.009305166, 0.801, 11),
@@ -524,8 +533,8 @@ ELEMENTS: Elements = Elements(
         eleconfig='[He] 2s2 2p3',
         oxistates='5, 4, 3, 2, -3*',
         ionenergy=(
-            14.5341, 39.601, 47.488, 77.472, 97.888,
-            522.057, 667.029,
+            14.5341, 29.601, 47.488, 77.472, 97.888,
+            552.067, 667.029,
         ),
         isotopes={
             14: Isotope(14.00307400425, 0.99636, 14),
@@ -948,7 +957,7 @@ ELEMENTS: Elements = Elements(
         eleconfig='[Ar] 3d10 4s',
         oxistates='2*, 1',
         ionenergy=(
-            7.7264, 20.292, 26.83, 55.2, 79.9,
+            7.7264, 20.292, 36.841, 55.2, 79.9,
             103.0, 139.0, 166.0, 199.0, 232.0,
             266.0, 368.8, 401.0, 435.0, 484.0,
             520.0, 557.0, 633.0, 671.0, 1698.0,
@@ -1076,7 +1085,7 @@ ELEMENTS: Elements = Elements(
         mass=83.798, mass_uncertainty=0.002,
         eleneg=0.0, eleaffin=0.0,
         covrad=1.12, atmrad=1.03, vdwrad=2.02,
-        tboil=120.85, tmelt=116.0, density=4.48,
+        tboil=120.85, tmelt=116.0, density=3.46,
         eleconfig='[Ar] 3d10 4s2 4p6',
         oxistates='2*',
         ionenergy=(
@@ -1400,7 +1409,7 @@ ELEMENTS: Elements = Elements(
         mass=131.293, mass_uncertainty=0.006,
         eleneg=0.0, eleaffin=0.0,
         covrad=1.31, atmrad=1.24, vdwrad=2.16,
-        tboil=165.1, tmelt=161.39, density=4.49,
+        tboil=165.1, tmelt=161.39, density=5.42,
         eleconfig='[Kr] 4d10 5s2 5p6',
         oxistates='2, 4, 6',
         ionenergy=(12.1298, 21.21, 32.1),
@@ -1437,7 +1446,7 @@ ELEMENTS: Elements = Elements(
         tboil=2078.0, tmelt=1002.0, density=3.65,
         eleconfig='[Xe] 6s2',
         oxistates='2*',
-        ionenergy=(5.2117, 100.004),
+        ionenergy=(5.2117, 10.004),
         isotopes={
             130: Isotope(129.906326002, 0.0011, 130),
             132: Isotope(131.905061231, 0.001, 132),
@@ -1660,7 +1669,7 @@ ELEMENTS: Elements = Elements(
         mass=173.045, mass_uncertainty=0.01,
         eleneg=1.1, eleaffin=0.5,
         covrad=1.74, atmrad=2.4, vdwrad=0.0,
-        tboil=1469.0, tmelt=1092.0, density=9.32,
+        tboil=1469.0, tmelt=1092.0, density=6.9,
         eleconfig='[Xe] 4f14 6s2',
         oxistates='3*, 2',
         ionenergy=(6.2542, 12.17, 25.2),
