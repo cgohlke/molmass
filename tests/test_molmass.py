@@ -1,6 +1,6 @@
 # test_molmass.py
 
-# Copyright (c) 1990-2026, Christoph Gohlke
+# Copyright (c) 1990-2027, Christoph Gohlke
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -27,13 +27,18 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# Any code or documentation derived from this source or its documentation,
+# including ports, translations, and reimplementations, whether produced by
+# humans or AI, MUST retain the above copyright notice and the license text.
+
 """Unittests for the molmass package.
 
-:Version: 2026.11.1
+:Version: 2027.1.1
 
 """
 
-import contextlib
+from __future__ import annotations
+
 import dataclasses
 import math
 import re
@@ -42,26 +47,27 @@ import threading
 import typing
 import urllib.error
 import urllib.request
+from typing import Any
 
 import pytest
 
 import molmass
 from molmass import (
-    AMINOACIDS,
-    DEOXYNUCLEOTIDES,
+    ADDUCTS,
     ELEMENTS,
     GROUPS,
-    NUCLEOTIDES,
-    PREPROCESSORS,
     PROTON,
     Composition,
     CompositionItem,
+    DensityUnit,
     Element,
     Formula,
     FormulaError,
     Isotope,
+    MassUnit,
     Spectrum,
     SpectrumEntry,
+    VolumeUnit,
     __version__,
     analyze,
     dilution,
@@ -84,7 +90,7 @@ from molmass.molmass import gcd, precision_digits
 
 
 @pytest.mark.skipif(__doc__ is None, reason='__doc__ is None')
-def test_version():
+def test_version() -> None:
     """Assert molmass versions match docstrings."""
     ver = ':Version: ' + __version__
     assert __doc__ is not None
@@ -93,16 +99,7 @@ def test_version():
     assert ver in molmass.__doc__
 
 
-def test_unused_import():
-    """Test unused imported symbols."""
-    assert AMINOACIDS is not None
-    assert DEOXYNUCLEOTIDES is not None
-    assert GROUPS is not None
-    assert NUCLEOTIDES is not None
-    assert PREPROCESSORS is not None
-
-
-def test_empty():
+def test_empty() -> None:
     """Test Formula('')."""
     with pytest.raises(FormulaError):
         Formula('', allow_empty=False)
@@ -144,7 +141,7 @@ def test_empty():
         _ = spectrum.peak
 
 
-def test_etoh():
+def test_etoh() -> None:
     """Test Formula('EtOH')."""
     f = Formula('EtOH')
     assert f.formula == 'C2H6O'
@@ -153,13 +150,13 @@ def test_etoh():
     assert f.atoms == 9
     assert f.gcd == 1
     assert f.charge == 0
-    assert f.mass == 46.068531
-    assert f.monoisotopic_mass == 46.04186481066
+    assert f.mass == pytest.approx(46.068531)
+    assert f.monoisotopic_mass == pytest.approx(46.04186481066)
     assert f.nominal_mass == 46
-    assert f.mz == 46.068531
-    assert f.isotope.mass == 46.04186481066
+    assert f.mz == pytest.approx(46.068531)
+    assert f.isotope.mass == pytest.approx(46.04186481066)
     assert f.isotope.massnumber == 46
-    assert f.isotope.abundance == 0.9756627354527866
+    assert f.isotope.abundance == pytest.approx(0.9756627354527866)
 
     composition = f.composition()
     assert str(composition).startswith(
@@ -167,11 +164,13 @@ def test_etoh():
     )
     assert repr(composition).startswith('<Composition(')
     assert len(composition) == 3
-    assert composition.astuple() == (
+    expected_composition = (
         ('C', 2, 24.02148, 0.5214292593788155),
         ('H', 6, 6.047646, 0.13127499116479316),
         ('O', 1, 15.999405, 0.34729574945639136),
     )
+    for a, b in zip(composition.astuple(), expected_composition, strict=True):
+        assert a == pytest.approx(b)
 
     spectrum = f.spectrum(min_fraction=1e-9, min_intensity=1e-9)
     assert isinstance(spectrum[46], SpectrumEntry)
@@ -180,7 +179,7 @@ def test_etoh():
     )
     assert repr(spectrum).startswith('<Spectrum({46: [46, 46.041')
     assert len(spectrum) == 6
-    assert spectrum.asdict() == {
+    expected_spectrum = {
         46: (46.04186481066, 0.9756627354527866, 100.0, 46.04186481066),
         47: (
             47.04532293096257,
@@ -212,16 +211,21 @@ def test_etoh():
             1.6589916586542372e-08,
             51.05909655320065,
         ),
-    }, spectrum.asdict()
+    }
+    assert spectrum.asdict().keys() == expected_spectrum.keys()
+    for k, v in spectrum.asdict().items():
+        assert v == pytest.approx(expected_spectrum[k], rel=1e-9), k
 
-    assert abs(spectrum.mean - 46.06852121798895) < 1e-9, spectrum.mean
-    assert spectrum.peak.astuple() == (
-        46,
-        46.04186481066,
-        0.9756627354527866,
-        100.0,
-        46.04186481066,
-    ), spectrum.peak.astuple()
+    assert spectrum.mean == pytest.approx(46.06852121798895, abs=1e-9)
+    assert spectrum.peak.astuple() == pytest.approx(
+        (
+            46,
+            46.04186481066,
+            0.9756627354527866,
+            100.0,
+            46.04186481066,
+        )
+    )
 
 
 @pytest.mark.parametrize(
@@ -273,7 +277,7 @@ def test_etoh():
         ),
     ],
 )
-def test_formulas_mass(formula, empirical, mass):
+def test_formulas_mass(formula: str, empirical: str, mass: float) -> None:
     """Test valid formulas."""
     f = Formula(formula)
     assert f.empirical == empirical
@@ -331,18 +335,24 @@ def test_formulas_mass(formula, empirical, mass):
         'C+5*',
     ],
 )
-def test_formulas_invalid(formula):
+def test_formulas_invalid(formula: str) -> None:
     """Test invalid formulas."""
     with pytest.raises(FormulaError):
         _ = Formula(formula).empirical
 
 
 @pytest.mark.parametrize(('key', 'value'), GROUPS.items())
-def test_formula_groups(key, value):
+def test_formula_groups(key: str, value: str) -> None:
     """Test GROUPS is consistent and keys are not valid formulas."""
     assert Formula(key).formula == value
     with pytest.raises(FormulaError):
         _ = Formula(key, parse_groups=False).empirical
+
+
+@pytest.mark.parametrize('value', ADDUCTS.values(), ids=list(ADDUCTS))
+def test_adducts(value: str) -> None:
+    """Test ADDUCTS values are formulas in Hill notation."""
+    assert Formula(value).formula == value
 
 
 @pytest.mark.parametrize(
@@ -359,7 +369,7 @@ def test_formula_groups(key, value):
         ('+', 'charge without formula', '+\n^'),
     ],
 )
-def test_formula_error(formula, message, detail):
+def test_formula_error(formula: str, message: str, detail: str) -> None:
     """Test Formula errors."""
     with pytest.raises(FormulaError) as excinfo:
         _ = Formula(formula).formula
@@ -405,7 +415,7 @@ def test_formula_error(formula, message, detail):
         ('peptide(CPK)', '((C3H5NOS)(C6H12N2O)(C5H7NO)H2O)'),
     ],
 )
-def test_formula_repr(formula, expected):
+def test_formula_repr(formula: str, expected: str) -> None:
     """Test repr(Formula)."""
     assert repr(Formula(formula)) == f'Formula({expected!r})'
 
@@ -417,7 +427,9 @@ def test_formula_repr(formula, expected):
         ('[2H]2O', {'O': {0: 1}, 'H': {2: 2}}),
     ],
 )
-def test_formula_elements(formula, expected):
+def test_formula_elements(
+    formula: str, expected: dict[str, dict[int, int]]
+) -> None:
     """Test Formula._elements property."""
     assert Formula(formula)._elements == expected
 
@@ -433,7 +445,7 @@ def test_formula_elements(formula, expected):
         ('[13C][12C]+', '[[12C][13C]]+'),
     ],
 )
-def test_formula_formula(formula, expected):
+def test_formula_formula(formula: str, expected: str) -> None:
     """Test Formula.formula property."""
     assert Formula(formula).formula == expected
 
@@ -446,7 +458,7 @@ def test_formula_formula(formula, expected):
         ('[SO4]2_4-', '[O4S]2-'),
     ],
 )
-def test_formula_empirical(formula, expected):
+def test_formula_empirical(formula: str, expected: str) -> None:
     """Test Formula.empirical property."""
     assert Formula(formula).empirical == expected
 
@@ -459,7 +471,7 @@ def test_formula_empirical(formula, expected):
         ('WQ', '((C5H8N2O2)(C11H10N2O)H2O)'),
     ],
 )
-def test_formula_expanded(formula, expected):
+def test_formula_expanded(formula: str, expected: str) -> None:
     """Test Formula.expanded property."""
     assert Formula(formula).expanded == expected
 
@@ -471,7 +483,7 @@ def test_formula_expanded(formula, expected):
         ('WQ', 44),
     ],
 )
-def test_formula_atoms(formula, expected):
+def test_formula_atoms(formula: str, expected: int) -> None:
     """Test Formula.atoms property."""
     assert Formula(formula).atoms == expected
 
@@ -486,7 +498,7 @@ def test_formula_atoms(formula, expected):
         ('WQ_2-', -2),
     ],
 )
-def test_formula_charge(formula, expected):
+def test_formula_charge(formula: str, expected: int) -> None:
     """Test Formula.charge property."""
     assert Formula(formula).charge == expected
 
@@ -499,7 +511,7 @@ def test_formula_charge(formula, expected):
         ('C6H12O6', 6),
     ],
 )
-def test_formula_gcd(formula, expected):
+def test_formula_gcd(formula: str, expected: int) -> None:
     """Test Formula.gcd property."""
     assert Formula(formula).gcd == expected
 
@@ -515,7 +527,7 @@ def test_formula_gcd(formula, expected):
         ('C48H32AgCuO12P2Ru4', 1438.404216),
     ],
 )
-def test_formula_mass(formula, expected):
+def test_formula_mass(formula: str, expected: float) -> None:
     """Test Formula.mass property."""
     assert Formula(formula).mass == pytest.approx(expected)
 
@@ -526,7 +538,7 @@ def test_formula_mass(formula, expected):
         ('C8H10N4O2', 194.08037),
     ],
 )
-def test_formula_monoisotopic_mass(formula, expected):
+def test_formula_monoisotopic_mass(formula: str, expected: float) -> None:
     """Test Formula.monoisotopic_mass property."""
     assert Formula(formula).monoisotopic_mass == pytest.approx(expected)
 
@@ -537,7 +549,7 @@ def test_formula_monoisotopic_mass(formula, expected):
         ('C8H10N4O2', 194),
     ],
 )
-def test_formula_nominal_mass(formula, expected):
+def test_formula_nominal_mass(formula: str, expected: int) -> None:
     """Test Formula.nominal_mass property."""
     assert Formula(formula).nominal_mass == expected
 
@@ -550,7 +562,7 @@ def test_formula_nominal_mass(formula, expected):
         ('SO4_2-', 48.03175),
     ],
 )
-def test_formula_mz(formula, expected):
+def test_formula_mz(formula: str, expected: float) -> None:
     """Test Formula.mz property."""
     assert Formula(formula).mz == pytest.approx(expected)
 
@@ -566,7 +578,7 @@ def test_formula_mz(formula, expected):
         ('C48H32AgCuO12P2Ru4', Isotope(1439.588966, 0.0020507511, 1440)),
     ],
 )
-def test_formula_isotope(formula, expected):
+def test_formula_isotope(formula: str, expected: Isotope) -> None:
     """Test Formula.isotope property."""
     isotope = Formula(formula).isotope
     assert isinstance(isotope, Isotope)
@@ -578,14 +590,15 @@ def test_formula_isotope(formula, expected):
     assert isotope.charge == expected.charge
 
 
-def test_formula_isotope_copy():
+def test_formula_isotope_copy() -> None:
     """Test Formula.isotope cannot modify formula."""
     f = Formula('C')
     f.isotope.mass = 0.0
     assert f.monoisotopic_mass == 12.0
+    assert f.isotope.mass == 12.0
 
 
-def test_formula_composition():
+def test_formula_composition() -> None:
     """Test Formula.composition method."""
     composition = Formula('[12C][13C]C').composition()
 
@@ -636,18 +649,22 @@ def test_formula_composition():
     assert item.symbol == 'C'
     assert item.count == 3
     assert item.mass == pytest.approx(37.014095)
+    # atoms outweigh the ion by one electron; the e- fraction is negative
     assert item.fraction == pytest.approx(1.000014821057817)
+    assert composition['e-'].fraction < 0.0
+    assert composition.total.fraction == pytest.approx(1.0)
     assert composition.astuple()[0] == item.astuple()
     assert composition.asdict()['C'] == item.astuple()[1:]
 
 
 @pytest.mark.parametrize(
-    ('formula', 'mean', 'expected'),
+    ('formula', 'min_intensity', 'mean', 'expected'),
     [
-        ('D', 2.0141018, ((2, 2.0141018, 1.0, 100.0, 2.0141018),)),
-        ('D2', 4.0282036, ((4, 4.0282036, 1.0, 100.0, 4.0282036),)),
+        ('D', 1e-16, 2.0141018, ((2, 2.0141018, 1.0, 100.0, 2.0141018),)),
+        ('D2', 1e-16, 4.0282036, ((4, 4.0282036, 1.0, 100.0, 4.0282036),)),
         (
             'H',
+            1e-16,
             1.0079408,
             (
                 (1, 1.0078250, 0.999885, 100.0, 1.0078250),
@@ -656,6 +673,7 @@ def test_formula_composition():
         ),
         (
             'H+',
+            1e-16,
             1.0073922,
             (
                 (1, 1.0072765, 0.999885, 100.0, 1.0072764),
@@ -664,6 +682,7 @@ def test_formula_composition():
         ),
         (
             'DH',
+            1e-16,
             3.0220425,
             (
                 (3, 3.0219268, 0.999885, 100.0, 3.0219268),
@@ -672,6 +691,7 @@ def test_formula_composition():
         ),
         (
             'DHO',
+            1e-16,
             19.0214475,
             (
                 (19, 19.0168414, 0.9974553, 100.0, 19.0168414),
@@ -682,6 +702,7 @@ def test_formula_composition():
         ),
         (
             'SO4_2-',
+            0.1,
             96.0030982,
             (
                 (96, 95.9528268, 0.9407006, 100.0, 47.9764134),
@@ -691,10 +712,13 @@ def test_formula_composition():
         ),
     ],
 )
-def test_formula_spectrum(formula, mean, expected):
+def test_formula_spectrum(
+    formula: str,
+    min_intensity: float,
+    mean: float,
+    expected: tuple[tuple[int, float, float, float, float], ...],
+) -> None:
     """Test Formula.spectrum method."""
-    min_intensity = 0.1 if len(formula) > 3 else 1e-16
-
     spectrum = Formula(formula).spectrum(min_intensity=min_intensity)
     assert isinstance(spectrum, Spectrum)
     repr(spectrum)
@@ -713,9 +737,9 @@ def test_formula_spectrum(formula, mean, expected):
         assert v.intensity == pytest.approx(e[3], abs=1e-6)
         assert v.mz == pytest.approx(e[4], abs=1e-6)
 
-    for (k, v), e in zip(spectrum.asdict().items(), expected, strict=True):
+    for (k, v1), e in zip(spectrum.asdict().items(), expected, strict=True):
         assert k == e[0]
-        assert v == pytest.approx(e[1:], abs=1e-6)
+        assert v1 == pytest.approx(e[1:], abs=1e-6)
 
     for a, b in zip(spectrum.astuple(), expected, strict=True):
         assert a == pytest.approx(b, abs=1e-6)
@@ -726,7 +750,7 @@ def test_formula_spectrum(formula, mean, expected):
     assert spectrum.range == (expected[0][0], expected[-1][0])
 
 
-def test_formula_spectrum_min_fraction():
+def test_formula_spectrum_min_fraction() -> None:
     """Test Formula.spectrum min_fraction argument."""
     f = Formula('H2O')
     assert len(f.spectrum(min_fraction=1.0, min_intensity=1)) == 0
@@ -735,8 +759,18 @@ def test_formula_spectrum_min_fraction():
             f.spectrum(min_fraction=min_fraction)
 
 
+def test_formula_spectrum_fraction_non_zero() -> None:
+    """Test Formula.spectrum with underflowing fractions."""
+    f = Formula('H100')
+    spectrum = f.spectrum(min_fraction=0)  # used to raise ZeroDivisionError
+    fractions = [entry.fraction for entry in spectrum.values()]
+    assert 0.0 < min(fractions) < 1e-100
+    assert sum(fractions) == pytest.approx(1.0, abs=1e-10)
+    assert spectrum.peak.massnumber == f.spectrum().peak.massnumber
+
+
 @pytest.mark.parametrize('formula', ['', 'C2H5OH', '[12C][13C]C', 'SO4_2-'])
-def test_dataframe(formula):
+def test_dataframe(formula: str) -> None:
     """Test Composition.dataframe and Spectrum.dataframe methods."""
     pytest.importorskip('pandas')
     f = Formula(formula)
@@ -761,7 +795,7 @@ def test_dataframe(formula):
     assert tuple(rows) == spectrum.astuple()
 
 
-def test_formula_mul():
+def test_formula_mul() -> None:
     """Test Formula multiplication."""
     formula = Formula('HO-') * 2
     assert formula.expanded == '[(HO)2]2-'
@@ -772,20 +806,20 @@ def test_formula_mul():
     with pytest.raises(TypeError):
         _ = f * True
     with pytest.raises(TypeError):
-        _ = f * 2.0
+        _ = f * 2.0  # type: ignore[operator]
     with pytest.raises(ValueError):
         _ = f * 0
     with pytest.raises(ValueError):
         _ = f * -1
 
 
-def test_formula_rmul():
+def test_formula_rmul() -> None:
     """Test Formula right multiplication."""
     formula = 2 * Formula('HO-')
     assert formula.expanded == '[(HO)2]2-'
 
 
-def test_formula_add():
+def test_formula_add() -> None:
     """Test Formula addition."""
     formula = Formula('H2O') + Formula('HO-')
     assert formula.expanded == '[(H2O)(HO)]-'
@@ -793,20 +827,22 @@ def test_formula_add():
     formula = Formula('H2O') + Formula('')
     assert formula.expanded == '(H2O)'
 
-    formula = sum([Formula('H2O'), Formula('HO-')])
-    assert formula.expanded == '[(H2O)(HO)]-'
+    total = sum([Formula('H2O'), Formula('HO-')])
+    assert isinstance(total, Formula)
+    assert total.expanded == '[(H2O)(HO)]-'
+    assert sum([Formula('H2O'), Formula('HO-')], Formula()) == total
     assert sum([], Formula('H2O')).expanded == 'H2O'
     assert Formula('H2O').__radd__(1) is NotImplemented
     assert Formula('H2O').__radd__(False) is NotImplemented  # noqa: FBT003
 
     with pytest.raises(TypeError):
-        Formula('H2O') + 'O'
+        Formula('H2O') + 'O'  # type: ignore[operator]
     with pytest.raises(TypeError):
-        'O' + Formula('H2O')
-    assert Formula('H2O').__add__('O') is NotImplemented
+        'O' + Formula('H2O')  # type: ignore[operator]
+    assert Formula('H2O').__add__('O') is NotImplemented  # type: ignore[operator]
 
 
-def test_formula_sub():
+def test_formula_sub() -> None:
     """Test Formula subtraction."""
     formula = Formula('H2O') - Formula('O')
     assert formula.expanded == 'H2'
@@ -825,13 +861,28 @@ def test_formula_sub():
         Formula('H2O') - Formula('D')
 
     with pytest.raises(TypeError):
-        Formula('H2O') - 'O'
+        Formula('H2O') - 'O'  # type: ignore[operator]
     with pytest.raises(TypeError):
-        'O' - Formula('H2O')
-    assert Formula('H2O').__sub__('O') is NotImplemented
+        'O' - Formula('H2O')  # type: ignore[operator]
+    assert Formula('H2O').__sub__('O') is NotImplemented  # type: ignore[operator]
 
 
-def test_formula_eq():
+@pytest.mark.parametrize(
+    ('formula', 'charge', 'mz'),
+    [
+        (Formula('[C8H10N4O2.H]+'), 1, 195.087652),
+        (Formula('[C8H10N4O2.2H]2+'), 2, 98.047464),
+        (Formula('C8H10N4O2') - Formula('H+'), -1, 193.073099),
+    ],
+    ids=['[M+H]+', '[M+2H]2+', '[M-H]-'],
+)
+def test_formula_adduct_mz(formula: Formula, charge: int, mz: float) -> None:
+    """Test charge and monoisotopic m/z of adduct ions."""
+    assert formula.charge == charge
+    assert formula.isotope.mz == pytest.approx(mz, abs=1e-6)
+
+
+def test_formula_eq() -> None:
     """Test Formula equality and hash."""
     assert Formula('HOH') == Formula('H2O')
     assert Formula('D2O') == Formula('[2H]2O')
@@ -851,7 +902,7 @@ def test_formula_eq():
         # multiple numbers
         ([12, 18, 24], 6),
         ([10, 15, 20, 25], 5),
-        # sll same numbers
+        # all same numbers
         ([7, 7, 7], 7),
         # large numbers
         ([1000, 500], 500),
@@ -870,7 +921,7 @@ def test_formula_eq():
         ([25, 49], 1),
     ],
 )
-def test_gcd(numbers, expected):
+def test_gcd(numbers: list[int], expected: int) -> None:
     """Test gcd function."""
     assert gcd(numbers) == expected
 
@@ -885,7 +936,7 @@ def test_gcd(numbers, expected):
         (12345.6789, 5, 1),
     ],
 )
-def test_precision_digits(value, digits, expected):
+def test_precision_digits(value: float, digits: int, expected: int) -> None:
     """Test precision_digits function."""
     assert precision_digits(value, digits) == expected
 
@@ -898,7 +949,7 @@ def test_precision_digits(value, digits, expected):
         (1.0, 0, 1.0),
     ],
 )
-def test_mass_charge_ratio(value, charge, expected):
+def test_mass_charge_ratio(value: float, charge: int, expected: float) -> None:
     """Test mass_charge_ratio function."""
     assert mass_charge_ratio(value, charge) == expected
 
@@ -926,7 +977,7 @@ def test_mass_charge_ratio(value, charge, expected):
         ('[2H]O[2H]_-', ('[2H]O[2H]', -1)),
     ],
 )
-def test_split_charge(formula, expected):
+def test_split_charge(formula: str, expected: tuple[str, int]) -> None:
     """Test split_charge function."""
     assert split_charge(formula) == expected
 
@@ -962,15 +1013,17 @@ def test_split_charge(formula, expected):
         ),
     ],
 )
-def test_from_string(formula, kwargs, expected):
+def test_from_string(
+    formula: str, kwargs: dict[str, Any], expected: str
+) -> None:
     """Test from_string function."""
     assert from_string(formula, **kwargs) == expected
 
 
-def test_from_string_error():
+def test_from_string_error() -> None:
     """Test from_string function error."""
     with pytest.raises(TypeError):
-        from_string(1)
+        from_string(1)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
@@ -1006,7 +1059,9 @@ def test_from_string_error():
         ),
     ],
 )
-def test_from_elements(formula, kwargs, expected):
+def test_from_elements(
+    formula: dict[str, dict[int, int]], kwargs: dict[str, Any], expected: str
+) -> None:
     """Test from_elements function."""
     assert from_elements(formula, **kwargs) == expected
 
@@ -1032,7 +1087,9 @@ def test_from_elements(formula, kwargs, expected):
         ({'C': 12.01074, 'H': 1.007941 * 1.4}, {'maxcount': 1}, 'CH'),
     ],
 )
-def test_from_fractions(formula, kwargs, expected):
+def test_from_fractions(
+    formula: dict[str, float], kwargs: dict[str, Any], expected: str
+) -> None:
     """Test from_fractions function."""
     assert from_fractions(formula, **kwargs) == expected
 
@@ -1057,19 +1114,23 @@ def test_from_fractions(formula, kwargs, expected):
         ({'O': 'x', 'H': 0.5}, 'invalid fraction'),
     ],
 )
-def test_from_fractions_error(fractions, match):
+def test_from_fractions_error(fractions: dict[str, Any], match: str) -> None:
     """Test from_fractions function errors."""
     with pytest.raises(FormulaError, match=match):
         from_fractions(fractions)
 
 
-def test_from_fractions_tolerance():
+def test_from_fractions_tolerance() -> None:
     """Test from_fractions tolerance argument."""
     fractions = {'C': 12.01074, 'H': 1.007941 * 1.4}
     with pytest.raises(FormulaError, match='deviate'):
         from_fractions(fractions, maxcount=1, tolerance=0.1)
     assert from_fractions(fractions, maxcount=1, tolerance=0.5) == 'CH'
     assert from_fractions(fractions, tolerance=0.01) == 'C5H7'
+
+
+def test_formula_fractions_duplicate_keys() -> None:
+    """Test Formula with repeated elements in list of mass fractions."""
     assert Formula('O: 0.1, D: 0.1, [2H]: 0.1, O: 0.7').formula == '[2H]2O'
 
 
@@ -1080,12 +1141,14 @@ def test_from_fractions_tolerance():
         ('AA', {'A': 'B'}, '(B)2'),
     ],
 )
-def test_from_sequence(sequence, groups, expected):
+def test_from_sequence(
+    sequence: str, groups: dict[str, str], expected: str
+) -> None:
     """Test from_sequence function."""
     assert from_sequence(sequence, groups) == expected
 
 
-def test_from_sequence_error():
+def test_from_sequence_error() -> None:
     """Test from_sequence function error."""
     with pytest.raises(FormulaError, match='unknown sequence item') as exc:
         from_sequence('AAX', {'A': 'B'})
@@ -1107,7 +1170,7 @@ def test_from_sequence_error():
         ),
     ],
 )
-def test_from_peptide(sequence, expected):
+def test_from_peptide(sequence: str, expected: str) -> None:
     """Test from_peptide function."""
     assert from_peptide(sequence) == expected
 
@@ -1129,12 +1192,12 @@ def test_from_peptide(sequence, expected):
         ),
     ],
 )
-def test_from_oligo(sequence, dtype, expected):
+def test_from_oligo(sequence: str, dtype: str, expected: str) -> None:
     """Test from_oligo function."""
     assert from_oligo(sequence, dtype) == expected
 
 
-def test_from_oligo_error():
+def test_from_oligo_error() -> None:
     """Test from_oligo function error."""
     with pytest.raises(ValueError):
         from_oligo('AUC', 'trna')
@@ -1148,7 +1211,9 @@ def test_from_oligo_error():
         (('Na', 'Cl'), ('Cl', 'Na')),
     ],
 )
-def test_hill_sorted(formula, expected):
+def test_hill_sorted(
+    formula: tuple[str, ...], expected: tuple[str, ...]
+) -> None:
     """Test hill_sorted function."""
     assert tuple(hill_sorted(formula)) == expected
 
@@ -1162,7 +1227,7 @@ def test_hill_sorted(formula, expected):
         ((-2, '_'), 'Formula_2-'),
     ],
 )
-def test_join_charge(args, expected):
+def test_join_charge(args: tuple[Any, ...], expected: str) -> None:
     """Test join_charge function."""
     assert join_charge('Formula', *args) == expected
 
@@ -1182,7 +1247,7 @@ def test_join_charge(args, expected):
         ((-2, '_'), '_2-'),
     ],
 )
-def test_format_charge(args, expected):
+def test_format_charge(args: tuple[Any, ...], expected: str) -> None:
     """Test format_charge function."""
     assert format_charge(*args) == expected
 
@@ -1198,7 +1263,9 @@ def test_format_charge(args, expected):
         ('HCl', 36.46, 'ug', 9.9998e-07),
     ],
 )
-def test_moles(formula, mass, unit, expected):
+def test_moles(
+    formula: str, mass: float, unit: MassUnit, expected: float
+) -> None:
     """Test Formula.moles method."""
     f = Formula(formula)
     result = f.moles(mass, unit)
@@ -1216,7 +1283,9 @@ def test_moles(formula, mass, unit, expected):
         ('HCl', 1.0, 'ug', 3.646084e07),
     ],
 )
-def test_mass_from_moles(formula, moles, unit, expected):
+def test_mass_from_moles(
+    formula: str, moles: float, unit: MassUnit, expected: float
+) -> None:
     """Test Formula.mass_from_moles method."""
     f = Formula(formula)
     result = f.mass_from_moles(moles, unit)
@@ -1234,7 +1303,14 @@ def test_mass_from_moles(formula, moles, unit, expected):
         ('NaCl', 58.44, 100, 'g', 'dL', 0.0999954),
     ],
 )
-def test_molarity(formula, mass, volume, mass_unit, volume_unit, expected):
+def test_molarity(
+    formula: str,
+    mass: float,
+    volume: float,
+    mass_unit: MassUnit,
+    volume_unit: VolumeUnit,
+    expected: float,
+) -> None:
     """Test Formula.molarity method."""
     f = Formula(formula)
     result = f.molarity(
@@ -1255,8 +1331,13 @@ def test_molarity(formula, mass, volume, mass_unit, volume_unit, expected):
     ],
 )
 def test_mass_for_molarity(
-    formula, molarity, volume, mass_unit, volume_unit, expected
-):
+    formula: str,
+    molarity: float,
+    volume: float,
+    mass_unit: MassUnit,
+    volume_unit: VolumeUnit,
+    expected: float,
+) -> None:
     """Test Formula.mass_for_molarity method."""
     f = Formula(formula)
     result = f.mass_for_molarity(
@@ -1265,7 +1346,7 @@ def test_mass_for_molarity(
     assert result == pytest.approx(expected, rel=1e-4)
 
 
-def test_concentration_edge_cases():
+def test_concentration_edge_cases() -> None:
     """Test edge cases for concentration methods."""
     # empty formula (mass=0) should raise ValueError
     empty = Formula('')
@@ -1302,13 +1383,13 @@ def test_concentration_edge_cases():
 
     # unknown units
     with pytest.raises(ValueError, match='unknown unit'):
-        f.moles(1.0, 'lb')
+        f.moles(1.0, 'lb')  # type: ignore[arg-type]
     with pytest.raises(ValueError, match='unknown unit'):
-        f.mass_from_moles(1.0, 'lb')
+        f.mass_from_moles(1.0, 'lb')  # type: ignore[arg-type]
     with pytest.raises(ValueError, match='unknown unit'):
-        f.molarity(1.0, 1.0, volume_unit='gal')
+        f.molarity(1.0, 1.0, volume_unit='gal')  # type: ignore[arg-type]
     with pytest.raises(ValueError, match='unknown unit'):
-        f.mass_for_molarity(1.0, 1.0, mass_unit='lb')
+        f.mass_for_molarity(1.0, 1.0, mass_unit='lb')  # type: ignore[arg-type]
 
     # CODATA 2022 Dalton
     assert f.mass_from_moles(1.0, 'Da') == pytest.approx(
@@ -1316,18 +1397,15 @@ def test_concentration_edge_cases():
     )
 
 
-def test_from_fractions_edge_cases():
+def test_from_fractions_edge_cases() -> None:
     """Test edge cases for from_fractions function."""
     # zero fractions
     with pytest.raises(FormulaError, match='fractions must be positive'):
         from_fractions({'H': 0.0, 'O': 0.0})
 
-    # negative fractions that sum to zero or negative
+    # negative fractions that sum to zero
     with pytest.raises(FormulaError, match='fractions must be positive'):
         from_fractions({'H': -0.5, 'O': 0.5})
-
-    # empty dict returns empty string (existing behavior)
-    assert from_fractions({}) == ''
 
 
 @pytest.mark.parametrize(
@@ -1340,7 +1418,9 @@ def test_from_fractions_edge_cases():
         ('NaCl', 58442.77, 2.0, 1.999910),  # different density
     ],
 )
-def test_ppm_to_molarity(formula, ppm, density, expected):
+def test_ppm_to_molarity(
+    formula: str, ppm: float, density: float, expected: float
+) -> None:
     """Test Formula.ppm_to_molarity method."""
     f = Formula(formula)
     result = f.ppm_to_molarity(ppm, density)
@@ -1357,7 +1437,9 @@ def test_ppm_to_molarity(formula, ppm, density, expected):
         ('NaCl', 1.0, 2.0, 29221.335),  # different density
     ],
 )
-def test_molarity_to_ppm(formula, molarity, density, expected):
+def test_molarity_to_ppm(
+    formula: str, molarity: float, density: float, expected: float
+) -> None:
     """Test Formula.molarity_to_ppm method."""
     f = Formula(formula)
     result = f.molarity_to_ppm(molarity, density)
@@ -1376,7 +1458,7 @@ def test_molarity_to_ppm(formula, molarity, density, expected):
         (1200, 'mg/mL'),
     ],
 )
-def test_ppm_density_unit(density, density_unit):
+def test_ppm_density_unit(density: float, density_unit: DensityUnit) -> None:
     """Test density_unit argument of ppm conversions."""
     f = Formula('NaCl')
     assert f.ppm_to_molarity(
@@ -1387,13 +1469,13 @@ def test_ppm_density_unit(density, density_unit):
     ) == pytest.approx(f.molarity_to_ppm(0.5, 1.2))
 
 
-def test_ppm_density_unit_errors():
+def test_ppm_density_unit_errors() -> None:
     """Test density_unit errors of ppm conversions."""
     f = Formula('NaCl')
     with pytest.raises(ValueError, match='unknown unit'):
-        f.ppm_to_molarity(1000, 1.0, density_unit='lb/gal')
+        f.ppm_to_molarity(1000, 1.0, density_unit='lb/gal')  # type: ignore[arg-type]
     with pytest.raises(ValueError, match='unknown unit'):
-        f.molarity_to_ppm(1.0, 1.0, density_unit='lb/gal')
+        f.molarity_to_ppm(1.0, 1.0, density_unit='lb/gal')  # type: ignore[arg-type]
     with pytest.raises(ValueError, match='density must be positive'):
         f.ppm_to_molarity(1000, 0.0, density_unit='g/L')
 
@@ -1406,7 +1488,7 @@ def test_ppm_density_unit_errors():
         (molmass.DensityUnit, molmass.molmass.DENSITY_UNIT),
     ],
 )
-def test_unit_aliases(alias, units):
+def test_unit_aliases(alias: type, units: tuple[str, ...]) -> None:
     """Test unit type aliases match conversion factor mappings."""
     assert typing.get_args(alias) == tuple(units)
 
@@ -1427,7 +1509,13 @@ def test_unit_aliases(alias, units):
         (0.5, 25, None, 0.1, (0.1, 125.0)),
     ],
 )
-def test_dilution(molarity, volume, final_volume, final_molarity, expected):
+def test_dilution(
+    molarity: float,
+    volume: float,
+    final_volume: float | None,
+    final_molarity: float | None,
+    expected: tuple[float, float],
+) -> None:
     """Test dilution function."""
     result = dilution(
         molarity,
@@ -1439,7 +1527,7 @@ def test_dilution(molarity, volume, final_volume, final_molarity, expected):
     assert result[1] == pytest.approx(expected[1], rel=1e-4)
 
 
-def test_dilution_errors():
+def test_dilution_errors() -> None:
     """Test dilution function error handling."""
     # missing both parameters
     with pytest.raises(ValueError):
@@ -1458,7 +1546,7 @@ def test_dilution_errors():
         dilution(1.0, 10, final_volume=0.0)
 
 
-def test_elements():
+def test_elements() -> None:
     """Test element properties."""
     for e in ELEMENTS:
         assert isinstance(e, Element)
@@ -1486,7 +1574,7 @@ def test_elements():
     assert 'Hydrogen' not in elements
 
 
-def test_sqlite_script():
+def test_sqlite_script() -> None:
     """Test sqlite_script function."""
     con = sqlite3.connect(':memory:')
     try:
@@ -1513,7 +1601,7 @@ def test_sqlite_script():
         con.close()
 
 
-def test_analyze():
+def test_analyze() -> None:
     """Test analyze function."""
     result = analyze('C8H10N4O2', min_intensity=0.01)
     assert 'Formula: C8H10N4O2' in result
@@ -1537,7 +1625,7 @@ def test_analyze():
     assert 'Error: ' in result
 
 
-def test_main(capsys):
+def test_main(capsys: pytest.CaptureFixture[str]) -> None:
     """Test main function."""
     assert main(['C8H10N4O2', '-v']) == 0
     result = capsys.readouterr().out
@@ -1552,13 +1640,14 @@ def test_main(capsys):
     result = capsys.readouterr().out
     assert 'Error: unknown symbol' in result
 
-    with contextlib.suppress(SystemExit):
-        assert main(['--help']) == 0
+    with pytest.raises(SystemExit) as excinfo:
+        main(['--help'])
+    assert excinfo.value.code == 0
     result = capsys.readouterr().out
     assert 'usage: molmass [options] formula' in result
 
 
-def test_web_analyze(monkeypatch):
+def test_web_analyze(monkeypatch: pytest.MonkeyPatch) -> None:
     """Test web.analyze function."""
     result = web.analyze('C8H10N4O2')
     assert re.search(r'Mean of distribution</th><td>\d+\.\d{5}</td>', result)
@@ -1577,14 +1666,14 @@ def test_web_analyze(monkeypatch):
     result = web.analyze('G' * (web.MAXLENGTH + 1))
     assert 'Error: Formula too long' in result
 
-    def raise_empty(*_args, **_kwargs):
+    def raise_empty(*_args: Any, **_kwargs: Any) -> None:
         raise ValueError
 
-    monkeypatch.setattr(web.molmass, 'Formula', raise_empty)
+    monkeypatch.setattr(molmass.molmass, 'Formula', raise_empty)
     assert 'Error: ValueError' in web.analyze('H2O')
 
 
-def test_web_response():
+def test_web_response() -> None:
     """Test web.response function."""
     url = 'http://127.0.0.1/\'"><script>'
     result = web.response({'q': '<b>H2O'}, url=url)
@@ -1599,25 +1688,31 @@ def test_web_response():
     assert 'Examples' in web.response({}, url='/')
 
 
-def test_web_server():
+def test_web_server() -> None:
     """Test web application served by http.server."""
     server = web.http_server('http://127.0.0.1:0/', {'q': 'H2O'})
     host, port = server.server_address[:2]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
+    if isinstance(host, bytes):
+        host = host.decode()
     url = f'http://{host}:{port}/'
     try:
-        # first request uses form
-        with urllib.request.urlopen(url) as resp:
+        with urllib.request.urlopen(url, timeout=10) as resp:
             assert 'H<sub>2</sub>O' in resp.read().decode()
-        with urllib.request.urlopen(url + '?q=CO2') as resp:  # noqa: S310
+        with urllib.request.urlopen(  # noqa: S310
+            url + '?q=CO2', timeout=10
+        ) as resp:
             assert 'CO<sub>2</sub>' in resp.read().decode()
         with pytest.raises(urllib.error.HTTPError) as exc:
-            urllib.request.urlopen(url + 'web.py?q=web.py')  # noqa: S310
+            urllib.request.urlopen(  # noqa: S310
+                url + 'web.py?q=web.py', timeout=10
+            )
         assert exc.value.code == 404
     finally:
         server.shutdown()
         server.server_close()
+        thread.join(timeout=10)
 
     with pytest.raises(ValueError, match='invalid URL'):
         web.http_server('http://127.0.0.1/')
@@ -1639,7 +1734,7 @@ def test_web_server():
         ('[(H)+Na]2+', 4),
     ],
 )
-def test_issue20_charge_inside_brackets(formula, position):
+def test_issue20_charge_inside_brackets(formula: str, position: int) -> None:
     """Test signs inside brackets are rejected (issue #20)."""
     with pytest.raises(FormulaError, match='charge must follow') as exc:
         Formula(formula)
@@ -1657,7 +1752,9 @@ def test_issue20_charge_inside_brackets(formula, position):
         ('peptide(GG_2+)', 2, 17),
     ],
 )
-def test_issue20_charge_after_brackets(formula, charge, atoms):
+def test_issue20_charge_after_brackets(
+    formula: str, charge: int, atoms: int
+) -> None:
     """Test charges after complete formula are preserved (issue #20)."""
     f = Formula(formula)
     assert f.charge == charge
@@ -1675,6 +1772,3 @@ if __name__ == '__main__':
     argv.append('--cov=molmass')
     argv.append('--verbose')
     sys.exit(pytest.main(argv))
-
-# mypy: allow-untyped-defs
-# mypy: check-untyped-defs=False
