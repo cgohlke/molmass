@@ -5,7 +5,7 @@ Molecular mass calculations
 ===========================
 
 Molmass is a Python library, console script, and web application to calculate
-the molecular mass (average, nominal, and isotopic pure), the elemental
+the molecular mass (average, nominal, and isotopically pure), the elemental
 composition, and the mass distribution spectrum of a molecule given by its
 chemical formula, relative element weights, or sequence.
 
@@ -17,7 +17,7 @@ of the chemical elements.
 
 :Author: `Christoph Gohlke <https://www.cgohlke.com>`_
 :License: BSD-3-Clause
-:Version: 2026.11.1
+:Version: 2027.1.1
 :DOI: `10.5281/zenodo.7135495 <https://doi.org/10.5281/zenodo.7135495>`_
 
 Quickstart
@@ -50,12 +50,19 @@ Requirements
 This revision was tested with the following requirements and dependencies
 (other versions may work):
 
-- `CPython <https://www.python.org>`_ 3.12.10, 3.13.16, 3.14.10, 3.15.2
-- `Pandas <https://pypi.org/project/pandas/>`_ 3.1.0 (optional)
-- `wxPython <https://pypi.org/project/wxPython/>`_ 4.3.2 (optional)
+- `CPython <https://www.python.org>`_ 3.12.10, 3.13.17, 3.14.11, 3.15.3
+- `Pandas <https://pypi.org/project/pandas/>`_ 3.1.2 (optional)
+- `wxPython <https://pypi.org/project/wxPython/>`_ 4.4.0 (optional)
 
 Revisions
 ---------
+
+2027.1.1
+
+- Fix incorrect element properties (#25).
+- Fix element descriptions.
+- Fix ZeroDivisionError in Formula.spectrum with underflowing fractions.
+- Improve type annotations and documentation.
 
 2026.11.1
 
@@ -99,6 +106,11 @@ Revisions
 
 Refer to the CHANGES file for older revisions.
 
+Notes
+-----
+
+Molmass.py was derived from MS.PAS (c) 1990, and MOLMASS.CPP (c) 1995.
+
 Examples
 --------
 
@@ -111,7 +123,7 @@ a molecule from its chemical formula:
     >>> f = Formula('C8H10N4O2')  # Caffeine
     >>> f
     Formula('C8H10N4O2')
-    >>> f.formula  # hill notation
+    >>> f.formula  # Hill notation
     'C8H10N4O2'
     >>> f.empirical
     'C4H5N2O'
@@ -139,6 +151,14 @@ a molecule from its chemical formula:
     195             195.082873  0.092625    10.305100  195.082873
     196             196.084968  0.008022     0.892492  196.084968
     197             197.087214  0.000500     0.055681  197.087214
+
+Calculate the monoisotopic m/z of an adduct ion, here the protonated analyte
+caffeine, [M+H]+:
+
+.. code-block:: python
+
+    >>> Formula('[C8H10N4O2.H]+').isotope.mz
+    195.08765...
 
 Access physicochemical and descriptive properties of the chemical elements:
 
