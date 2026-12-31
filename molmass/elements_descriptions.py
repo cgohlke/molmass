@@ -1,6 +1,10 @@
 # molmass/elements_descriptions.py
 
-"""Set the description attribute on all elements."""
+"""Element descriptions."""
+
+from __future__ import annotations
+
+__all__ = []
 
 try:
     from .elements import ELEMENTS
@@ -8,19 +12,19 @@ except ImportError:
     from elements import ELEMENTS  # type: ignore[no-redef]
 
 ELEMENTS['H'].description = (
-    'Colourless, odourless gaseous chemical element. Lightest and most '
+    'Colorless, odorless gaseous chemical element. Lightest and most '
     'abundant element in the universe. Present in water and in all organic '
     'compounds. Chemically reacts with most elements. Discovered by Henry '
     'Cavendish in 1776.'
 )
 ELEMENTS['He'].description = (
-    'Colourless, odourless gaseous nonmetallic element. Belongs to group '
+    'Colorless, odorless gaseous nonmetallic element. Belongs to group '
     '18 of the periodic table. Lowest boiling point of all elements and '
     'can only be solidified under pressure. Chemically inert, no known '
     'compounds. Discovered in the solar spectrum in 1868 by Lockyer.'
 )
 ELEMENTS['Li'].description = (
-    'Socket silvery metal. First member of group 1 of the periodic table. '
+    'Silvery metal. First member of group 1 of the periodic table. '
     'Lithium salts are used in psychomedicine.'
 )
 ELEMENTS['Be'].description = (
@@ -31,7 +35,7 @@ ELEMENTS['Be'].description = (
 )
 ELEMENTS['B'].description = (
     'An element of group 13 of the periodic table. There are two '
-    'allotropes, amorphous boron is a brown power, but metallic boron is '
+    'allotropes, amorphous boron is a brown powder, but metallic boron is '
     "black. The metallic form is hard (9.3 on Mohs' scale) and a bad "
     'conductor in room temperatures. It is never found free in nature. '
     'Boron-10 is used in nuclear reactor control rods and shields. It was '
@@ -40,14 +44,14 @@ ELEMENTS['B'].description = (
 )
 ELEMENTS['C'].description = (
     'Carbon is a member of group 14 of the periodic table. It has three '
-    'allotropic forms of it, diamonds, graphite and fullerite. Carbon-14 '
+    'allotropic forms: diamonds, graphite and fullerite. Carbon-14 '
     'is commonly used in radioactive dating. Carbon occurs in all organic '
     'life and is the basis of organic chemistry. Carbon has the '
     'interesting chemical property of being able to bond with itself, and '
     'a wide variety of other elements.'
 )
 ELEMENTS['N'].description = (
-    'Colourless, gaseous element which belongs to group 15 of the '
+    'Colorless, gaseous element which belongs to group 15 of the '
     'periodic table. Constitutes ~78% of the atmosphere and is an '
     'essential part of the ecosystem. Nitrogen for industrial purposes is '
     'acquired by the fractional distillation of liquid air. Chemically '
@@ -55,7 +59,7 @@ ELEMENTS['N'].description = (
     'electrical discharges. It was discovered in 1772 by D. Rutherford.'
 )
 ELEMENTS['O'].description = (
-    'A colourless, odourless gaseous element belonging to group 16 of the '
+    'A colorless, odorless gaseous element belonging to group 16 of the '
     'periodic table. It is the most abundant element present in the '
     "earth's crust. It also makes up 20.8% of the Earth's atmosphere. For "
     'industrial purposes, it is separated from liquid air by fractional '
@@ -72,11 +76,11 @@ ELEMENTS['F'].description = (
     'Scheele in 1771 and first isolated by Moissan in 1886.'
 )
 ELEMENTS['Ne'].description = (
-    'Colourless gaseous element of group 18 on the periodic table (noble '
+    'Colorless gaseous element of group 18 on the periodic table (noble '
     'gases). Neon occurs in the atmosphere, and comprises 0.0018% of the '
     'volume of the atmosphere. It has a distinct reddish glow when used in '
     'discharge tubes and neon based lamps. It forms almost no chemical '
-    'compounds. Neon was discovered in 1898 by Sir William Ramsey and M.W. '
+    'compounds. Neon was discovered in 1898 by Sir William Ramsay and M.W. '
     'Travers.'
 )
 ELEMENTS['Na'].description = (
@@ -94,7 +98,7 @@ ELEMENTS['Mg'].description = (
     'halogens. First isolated by Bussy in 1828.'
 )
 ELEMENTS['Al'].description = (
-    'Silvery-white lustrous metallic element of group 3 of the periodic '
+    'Silvery-white lustrous metallic element of group 13 of the periodic '
     'table. Highly reactive but protected by a thin transparent layer of '
     'the oxide which quickly forms in air. There are many alloys of '
     'aluminum, as well as a good number of industrial uses. Makes up 8.1% '
@@ -109,7 +113,7 @@ ELEMENTS['Si'].description = (
 )
 ELEMENTS['P'].description = (
     'Non-metallic element belonging to group 15 of the periodic table. '
-    'Has a multiple allotropic forms. Essential element for living '
+    'Has multiple allotropic forms. Essential element for living '
     'organisms. It was discovered by Brandt in 1669.'
 )
 ELEMENTS['S'].description = (
@@ -125,19 +129,19 @@ ELEMENTS['Cl'].description = (
     'Scheele in 1774. Humphrey David confirmed it as an element in 1810.'
 )
 ELEMENTS['Ar'].description = (
-    'Monatomic noble gas. Makes up 0.93% of the air. Colourless, '
+    'Monatomic noble gas. Makes up 0.93% of the air. Colorless, '
     'odorless. Is inert and has no true compounds. Lord Rayleigh and Sir '
-    'william Ramsey identified argon in 1894.'
+    'William Ramsay identified argon in 1894.'
 )
 ELEMENTS['K'].description = (
     'Soft silvery metallic element belonging to group 1 of the periodic '
-    'table (alkali metals). Occurs naturally in seawater and a many '
+    'table (alkali metals). Occurs naturally in seawater and in many '
     'minerals. Highly reactive, chemically, it resembles sodium in its '
     'behavior and compounds. Discovered by Sir Humphry Davy in 1807.'
 )
 ELEMENTS['Ca'].description = (
     'Soft grey metallic element belonging to group 2 of the periodic '
-    'table. Used a reducing agent in the extraction of thorium, zirconium '
+    'table. Used as a reducing agent in the extraction of thorium, zirconium '
     'and uranium. Essential element for living organisms.'
 )
 ELEMENTS['Sc'].description = (
@@ -160,7 +164,7 @@ ELEMENTS['V'].description = (
     'titanium to steel, and vanadium-gallium tape is used to produce a '
     'superconductive magnet. Originally discovered by Andres Manuel del '
     'Rio of Mexico City in 1801. His discovery went unheeded, however, and '
-    'in 1820, Nils Gabriel Sefstron of Sweden rediscovered it. Metallic '
+    'in 1820, Nils Gabriel Sefström of Sweden rediscovered it. Metallic '
     'vanadium was isolated by Henry Enfield Roscoe in 1867. The name '
     'vanadium comes from Vanadis, a goddess of Scandinavian mythology. '
     'Silvery-white metallic transition element. Vanadium is essential to '
@@ -204,7 +208,7 @@ ELEMENTS['Cu'].description = (
 )
 ELEMENTS['Zn'].description = (
     'Blue-white metallic element. Occurs in multiple compounds naturally. '
-    'Five stable isotopes are six radioactive isotopes have been found. '
+    'Five stable isotopes and six radioactive isotopes have been found. '
     'Chemically a reactive metal, combines with oxygen and other '
     'non-metals, reacts with dilute acids to release hydrogen.'
 )
@@ -249,10 +253,11 @@ ELEMENTS['Kr'].description = (
 )
 ELEMENTS['Rb'].description = (
     'Soft silvery metallic element, belongs to group 1 of the periodic '
-    'table. Rb-97, the naturally occurring isotope, is radioactive. It is '
+    'table. Rb-87, one of its naturally occurring isotopes, is radioactive. '
+    'It is '
     'highly reactive, with properties similar to other elements in group '
     '1, like igniting spontaneously in air. Discovered spectroscopically '
-    'in 1861 by W. Bunsen and G.R. Kirchoff.'
+    'in 1861 by W. Bunsen and G.R. Kirchhoff.'
 )
 ELEMENTS['Sr'].description = (
     'Soft yellowish metallic element, belongs to group 2 of the periodic '
@@ -287,7 +292,7 @@ ELEMENTS['Mo'].description = (
     'radioisotopes, Mo-93 being the most stable with a half-life of 3500 '
     'years. Molybdenum is used in almost all high-strength steels, it has '
     'nuclear applications, and is a catalyst in petroleum refining. '
-    'Discovered in 1778 by Carl Welhelm Scheele of Sweden. Impure metal '
+    'Discovered in 1778 by Carl Wilhelm Scheele of Sweden. Impure metal '
     'was prepared in 1782 by Peter Jacob Hjelm. The name comes from the '
     'Greek word molybdos which means lead. Trace amounts of molybdenum are '
     'required for all known forms of life. All molybdenum compounds should '
@@ -296,7 +301,7 @@ ELEMENTS['Mo'].description = (
 ELEMENTS['Tc'].description = (
     'Radioactive metallic transition element. Can be detected in some '
     'stars and the fission products of uranium. First made by Perrier and '
-    'Segre by bombarding molybdenum with deutrons, giving them Tc-97. '
+    'Segrè by bombarding molybdenum with deuterons, giving them Tc-97. '
     'Tc-99 is the most stable isotope with a half-life of 2.6*10^6 years. '
     'Sixteen isotopes are known. Organic technetium compounds are used in '
     'bone imaging. Chemical properties are intermediate between rhenium '
@@ -333,7 +338,7 @@ ELEMENTS['Cd'].description = (
 ELEMENTS['In'].description = (
     'Soft silvery element belonging to group 13 of the periodic table. '
     'The most common natural isotope is In-115, which has a half-life of '
-    '6*10^4 years. Five other radioisotopes exist. Discovered in 1863 by '
+    '4.41*10^14 years. Five other radioisotopes exist. Discovered in 1863 by '
     'Reich and Richter.'
 )
 ELEMENTS['Sn'].description = (
@@ -364,11 +369,11 @@ ELEMENTS['I'].description = (
     'Courtois.'
 )
 ELEMENTS['Xe'].description = (
-    'Colourless, odourless gas belonging to group 18 on the periodic '
+    'Colorless, odorless gas belonging to group 18 on the periodic '
     'table (the noble gases.) Nine natural isotopes and seven radioactive '
     'isotopes are known. Xenon was part of the first noble-gas compound '
     'synthesized. Several others involving Xenon have been found since '
-    'then. Xenon was discovered by Ramsey and Travers in 1898.'
+    'then. Xenon was discovered by Ramsay and Travers in 1898.'
 )
 ELEMENTS['Cs'].description = (
     'Soft silvery-white metallic element belonging to group 1 of the '
@@ -380,7 +385,7 @@ ELEMENTS['Cs'].description = (
     'alkaline and has the least ionization potential of all the elements. '
     'Known uses include the basis of atomic clocks, catalyst for the '
     'hydrogenation of some organic compounds, and in photoelectric cells. '
-    'Caesium was discovered by Gustav Kirchoff and Robert Bunsen in '
+    'Caesium was discovered by Gustav Kirchhoff and Robert Bunsen in '
     'Germany in 1860 spectroscopically. Its identification was based upon '
     'the bright blue lines in its spectrum. The name comes from the latin '
     'word caesius, which means sky blue. Caesium should be considered '
@@ -392,7 +397,7 @@ ELEMENTS['Ba'].description = (
     'in 1774 by Karl Scheele and extracted in 1808 by Humphry Davy.'
 )
 ELEMENTS['La'].description = (
-    '(From the Greek word lanthanein, to line hidden) Silvery metallic '
+    '(From the Greek word lanthanein, meaning to lie hidden) Silvery metallic '
     'element belonging to group 3 of the periodic table and oft considered '
     'to be one of the lanthanoids. Found in some rare-earth minerals. '
     'Twenty-five natural isotopes exist. La-139 which is stable, and '
@@ -405,7 +410,7 @@ ELEMENTS['Ce'].description = (
     'Silvery metallic element, belongs to the lanthanoids. Four natural '
     'isotopes exist, and fifteen radioactive isotopes have been '
     'identified. Used in some rare-earth alloys. The oxidized form is used '
-    'in the glass industry. Discovered by Martin .H. Klaproth in 1803.'
+    'in the glass industry. Discovered by Martin Heinrich Klaproth in 1803.'
 )
 ELEMENTS['Pr'].description = (
     'Soft silvery metallic element, belongs to the lanthanoids. Only '
@@ -417,7 +422,7 @@ ELEMENTS['Nd'].description = (
     'Soft bright silvery metallic element, belongs to the lanthanoids. '
     'Seven natural isotopes, Nd-144 being the only radioactive one with a '
     'half-life of 10^10 to 10^15 years. Six artificial radioisotopes have '
-    'been produced. The metal is used in glass works to color class a '
+    'been produced. The metal is used in glass works to color glass a '
     'shade of violet-purple and make it dichroic. One of the more reactive '
     'rare-earth metals, quickly reacts with air. Used in some rare-earth '
     "alloys. Neodymium is used to color the glass used in welder's "
@@ -432,7 +437,7 @@ ELEMENTS['Nd'].description = (
 )
 ELEMENTS['Pm'].description = (
     'Soft silvery metallic element, belongs to the lanthanoids. Pm-147, '
-    'the only natural isotope, is radioactive and has a half-life of 252 '
+    'the only natural isotope, is radioactive and has a half-life of 2.62 '
     'years. Eighteen radioisotopes have been produced, but all have very '
     'short half-lives. Found only in nuclear decay waste. Pm-147 is of '
     'interest as a beta-decay source, however Pm-146 and Pm-148 have to be '
@@ -488,7 +493,7 @@ ELEMENTS['Ho'].description = (
     'exists, six radioisotopes exist, the most stable being Ho-163 with a '
     'half-life of 4570 years. Holmium is used in some metal alloys, it is '
     'also said to stimulate the metabolism. Discovered by Per Theodor '
-    'Cleve and J.L. Soret in Switzerland in 1879. The name homium comes '
+    'Cleve and J.L. Soret in Switzerland in 1879. The name holmium comes '
     'from the Greek word Holmia which means Sweden. While all holmium '
     'compounds should be considered highly toxic, initial evidence seems '
     "to indicate that they do not pose much danger. The metal's dust "
@@ -561,7 +566,7 @@ ELEMENTS['Ir'].description = (
     'half-life of 73.83 days. Ir-192 decays into Platinum, while the other '
     'radioisotopes decay into Osmium. Iridium is used in high temperature '
     'apparatus, electrical contacts, and as a hardening agent for '
-    'platinumpy. Discovered in 1803 by Smithson Tennant in England. The '
+    'platinum. Discovered in 1803 by Smithson Tennant in England. The '
     'name comes from the Greek word iris, which means rainbow. Iridium '
     'metal is generally non-toxic due to its relative unreactivity, but '
     'iridium compounds should be considered highly toxic.'
@@ -569,8 +574,8 @@ ELEMENTS['Ir'].description = (
 ELEMENTS['Pt'].description = (
     'Attractive greyish-white metal. When pure, it is malleable and '
     'ductile. Does not oxidize in air, insoluble in hydrochloric and '
-    'nitric acid. Corroded by halogens, cyandies, sulphur and alkalis. '
-    'Hydrogen and Oxygen react explosively in the presence of platinumpy. '
+    'nitric acid. Corroded by halogens, cyanides, sulphur and alkalis. '
+    'Hydrogen and Oxygen react explosively in the presence of platinum. '
     'There are six stable isotopes and three radioisotopes, the most '
     'stable being Pt-193 with a half-life of 60 years. Platinum is used in '
     'jewelry, laboratory equipment, electrical contacts, dentistry, and '
@@ -586,7 +591,7 @@ ELEMENTS['Au'].description = (
     'Gold is gold colored. It is the most malleable and ductile metal '
     'known. There is only one stable isotope of gold, and five '
     'radioisotopes of gold, Au-195 being the most stable with a half-life '
-    'of 186 days. Gold is used as a monetary standard, in jewelry, '
+    'of 186 days. Gold is used as a monetary standard, in jewellery, '
     'dentistry, electronics. Au-198 is used in treating cancer and some '
     'other medical conditions. Gold has been known to exist as far back as '
     '2600 BC. Gold comes from the Anglo-Saxon word gold. Its symbol, Au, '
@@ -606,7 +611,7 @@ ELEMENTS['Tl'].description = (
     'bluish-grey and looks like lead. It is very malleable, and can be cut '
     'with a knife. There are two stable isotopes, and four radioisotopes, '
     'Tl-204 being the most stable with a half-life of 3.78 years. Thallium '
-    "sulphate was used as a rodenticide. Thallium sulphine's conductivity "
+    "sulphate was used as a rodenticide. Thallium sulphide's conductivity "
     'changes with exposure to infrared light, this gives it a use in '
     'infrared detectors. Discovered by Sir William Crookes via '
     'spectroscopy. Its name comes from the Greek word thallos, which means '
@@ -624,7 +629,7 @@ ELEMENTS['Bi'].description = (
     'diamagnetic of all metals and has the lowest thermal conductivity of '
     'all the elements except mercury. Lead-free bismuth compounds are used '
     'in cosmetics and medical procedures. Burns in the air and produces a '
-    'blue flame. In 1753, C.G. Junine first demonstrated that it was '
+    'blue flame. In 1753, Claude-Francois Geoffroy demonstrated that it was '
     'different from lead.'
 )
 ELEMENTS['Po'].description = (
@@ -647,7 +652,7 @@ ELEMENTS['Rn'].description = (
     'half-life of 3.8 days. Formed by the radioactive decay of Radium-226. '
     'Radon itself decays into Polonium. Used in radiotherapy. As a noble '
     'gas, it is effectively inert, though radon fluoride has been '
-    'synthesized. First isolated in 1908 by Ramsey and Gray.'
+    'synthesized. First isolated in 1908 by Ramsay and Gray.'
 )
 ELEMENTS['Fr'].description = (
     'Radioactive element, belongs to group 1 of the periodic table. Found '
@@ -664,15 +669,15 @@ ELEMENTS['Ra'].description = (
 ELEMENTS['Ac'].description = (
     'Silvery radioactive metallic element, belongs to group 3 of the '
     'periodic table. The most stable isotope, Ac-227, has a half-life of '
-    '217 years. Ac-228 (half-life of 6.13 hours) also occurs in nature. '
+    '21.772 years. Ac-228 (half-life of 6.13 hours) also occurs in nature. '
     'There are 22 other artificial isotopes, all radioactive and having '
-    'very short half-lives. Chemistry similar to lanthanumpy. Used as a '
+    'very short half-lives. Chemistry is similar to lanthanum. Used as a '
     'source of alpha particles. Discovered by A. Debierne in 1899.'
 )
 ELEMENTS['Th'].description = (
     'Grey radioactive metallic element. Belongs to actinoids. Found in '
     'monazite sand in Brazil, India and the US. Thorium-232 has a '
-    'half-life of 1.39x10^10 years. Can be used as a nuclear fuel for '
+    'half-life of 1.40x10^10 years. Can be used as a nuclear fuel for '
     'breeder reactors. Thorium-232 captures slow Neutrons and breeds '
     'uranium-233. Discovered by Jons J. Berzelius in 1829.'
 )
@@ -703,7 +708,7 @@ ELEMENTS['Pu'].description = (
     'important, it undergoes nuclear fission with slow neutrons and is '
     'hence important to nuclear weapons and reactors. Plutonium production '
     'is monitored down to the gram to prevent military misuse. First '
-    'produced by Gleen T. Seaborg, Edwin M. McMillan, J.W. Kennedy and '
+    'produced by Glenn T. Seaborg, Edwin M. McMillan, J.W. Kennedy and '
     'A.C. Wahl in 1940.'
 )
 ELEMENTS['Am'].description = (
@@ -746,13 +751,13 @@ ELEMENTS['Es'].description = (
 )
 ELEMENTS['Fm'].description = (
     'Radioactive metallic transuranic element, belongs to the actinoids. '
-    'Ten known isotopes, most stable is Fm-257 with a half-life of 10 '
+    'Ten known isotopes, most stable is Fm-257 with a half-life of 100.5 '
     'days. First identified by Albert Ghiorso and associates in the debris '
     'of the first hydrogen-bomb explosion in 1952.'
 )
 ELEMENTS['Md'].description = (
     'Radioactive metallic transuranic element. Belongs to the actinoid '
-    'series. Only known isotope, Md-256 has a half-life of 1.3 hours. '
+    'series. Md-256 has a half-life of about 1.3 hours. '
     'First identified by Glenn T. Seaborg, Albert Ghiorso and associates '
     'in 1955. Alternative name Unnilunium has been proposed. Named after '
     "the 'inventor' of the periodic table, Dmitri Mendeleev."
