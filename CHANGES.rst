@@ -4,6 +4,13 @@
 Revisions
 =========
 
+2027.1.1
+
+- Fix incorrect element properties (#25).
+- Fix element descriptions.
+- Fix ZeroDivisionError in Formula.spectrum with underflowing fractions.
+- Improve type annotations and documentation.
+
 2026.11.1
 
 - Reject empty brackets, for example C() or C1.5 (#24, breaking).
