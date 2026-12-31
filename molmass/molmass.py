@@ -1,6 +1,6 @@
 # molmass.py
 
-# Copyright (c) 1990-2026, Christoph Gohlke
+# Copyright (c) 1990-2027, Christoph Gohlke
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -29,10 +29,14 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# Any code or documentation derived from this source or its documentation,
+# including ports, translations, and reimplementations, whether produced by
+# humans or AI, MUST retain the above copyright notice and the license text.
+
 """Molecular mass calculations.
 
 Molmass is a Python library, console script, and web application to calculate
-the molecular mass (average, nominal, and isotopic pure), the elemental
+the molecular mass (average, nominal, and isotopically pure), the elemental
 composition, and the mass distribution spectrum of a molecule given by its
 chemical formula, relative element weights, or sequence.
 
@@ -44,7 +48,7 @@ of the chemical elements.
 
 :Author: `Christoph Gohlke <https://www.cgohlke.com>`_
 :License: BSD-3-Clause
-:Version: 2026.11.1
+:Version: 2027.1.1
 :DOI: `10.5281/zenodo.7135495 <https://doi.org/10.5281/zenodo.7135495>`_
 
 Quickstart
@@ -77,12 +81,19 @@ Requirements
 This revision was tested with the following requirements and dependencies
 (other versions may work):
 
-- `CPython <https://www.python.org>`_ 3.12.10, 3.13.16, 3.14.10, 3.15.2
-- `Pandas <https://pypi.org/project/pandas/>`_ 3.1.0 (optional)
-- `wxPython <https://pypi.org/project/wxPython/>`_ 4.3.2 (optional)
+- `CPython <https://www.python.org>`_ 3.12.10, 3.13.17, 3.14.11, 3.15.3
+- `Pandas <https://pypi.org/project/pandas/>`_ 3.1.2 (optional)
+- `wxPython <https://pypi.org/project/wxPython/>`_ 4.4.0 (optional)
 
 Revisions
 ---------
+
+2027.1.1
+
+- Fix incorrect element properties (#25).
+- Fix element descriptions.
+- Fix ZeroDivisionError in Formula.spectrum with underflowing fractions.
+- Improve type annotations and documentation.
 
 2026.11.1
 
@@ -126,6 +137,11 @@ Revisions
 
 Refer to the CHANGES file for older revisions.
 
+Notes
+-----
+
+Molmass.py was derived from MS.PAS (c) 1990, and MOLMASS.CPP (c) 1995.
+
 Examples
 --------
 
@@ -136,7 +152,7 @@ a molecule from its chemical formula:
 >>> f = Formula('C8H10N4O2')  # Caffeine
 >>> f
 Formula('C8H10N4O2')
->>> f.formula  # hill notation
+>>> f.formula  # Hill notation
 'C8H10N4O2'
 >>> f.empirical
 'C4H5N2O'
@@ -164,6 +180,12 @@ Mass number...
 195             195.082873  0.092625    10.305100  195.082873
 196             196.084968  0.008022     0.892492  196.084968
 197             197.087214  0.000500     0.055681  197.087214
+
+Calculate the monoisotopic m/z of an adduct ion, here the protonated analyte
+caffeine, [M+H]+:
+
+>>> Formula('[C8H10N4O2.H]+').isotope.mz
+195.08765...
 
 Access physicochemical and descriptive properties of the chemical elements:
 
@@ -209,9 +231,10 @@ Element(
 
 from __future__ import annotations
 
-__version__ = '2026.11.1'
+__version__ = '2027.1.1'
 
 __all__ = [
+    'ADDUCTS',
     'AMINOACIDS',
     'DEOXYNUCLEOTIDES',
     'GROUPS',
@@ -249,7 +272,7 @@ import re
 import sys
 from dataclasses import dataclass
 from functools import cached_property, reduce
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, override
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
@@ -362,7 +385,7 @@ def analyze(
 class Formula:
     """Chemical formula.
 
-    Calculate various properties from formula string, such as hill notation,
+    Calculate various properties from formula string, such as Hill notation,
     empirical formula, mass, elemental composition, and mass distribution.
 
     Parameters:
@@ -374,7 +397,7 @@ class Formula:
             access or method calls.
         groups:
             Mapping of chemical group name to formula in Hill notation.
-            The default is :py:attr:`GROUPS`.
+            Defaults to :py:attr:`GROUPS`.
         parse_groups:
             Parse chemical group names. Enabled by default.
         parse_oligos:
@@ -424,6 +447,14 @@ class Formula:
 
         >>> Formula('CuSO4.5H2O')
         Formula('CuSO4(H2O)5')
+
+        Mass spectrometry adducts, here [M+2H]2+ and [M-H]-.
+        The trailing charge applies to the whole ion:
+
+        >>> Formula('[C8H10N4O2.2H]2+').isotope.mz
+        98.04746...
+        >>> (Formula('C8H10N4O2') - Formula('H+')).isotope.mz
+        193.07309...
 
         Relative element weights:
 
@@ -488,7 +519,7 @@ class Formula:
         either an isotope mass number or zero for a natural distribution
         of isotopes.
 
-        Raises :py:class:`FormulaError` if formula is invalid.
+        Raise :py:class:`FormulaError` if formula is invalid.
 
         >>> Formula('H')._elements
         {'H': {0: 1}}
@@ -639,7 +670,7 @@ class Formula:
     def expanded(self) -> str:
         """Formula string with expanded groups, charges, and sequences.
 
-        The input formula parsed by :py:func:`from_string`.
+        The input formula, parsed by :py:func:`from_string`.
 
         >>> Formula('WQ').expanded  # peptide sequence
         '((C5H8N2O2)(C11H10N2O)H2O)'
@@ -729,8 +760,8 @@ class Formula:
     def nominal_mass(self) -> int:
         """Monoisotopic mass number.
 
-        The number of protons and neutrons in the isotope composed of the most
-        abundant elemental isotopes.
+        The number of protons and neutrons in the isotope composed of
+        the most abundant elemental isotopes.
 
         >>> Formula('C8H10N4O2').nominal_mass
         194
@@ -742,7 +773,7 @@ class Formula:
     def mz(self) -> float:
         """Mass-to-charge ratio.
 
-        Using the average relative molecular mass.
+        Uses the average relative molecular mass.
 
         >>> Formula('H').mz
         1.007941
@@ -857,7 +888,7 @@ class Formula:
                 distribution mean.
 
         Returns:
-            Mapping of massnumber to mass, fraction, and intensity.
+            Spectrum with mass, fraction, and intensity for each massnumber.
 
         Examples:
             >>> print(Formula('D').spectrum())
@@ -916,6 +947,8 @@ class Formula:
                                 continue
                             for iso in isotopes:
                                 f = t[1] * iso.abundance
+                                if f == 0.0:
+                                    continue
                                 m = t[0] + iso.mass
                                 k = key + iso.massnumber
                                 if k in spectrum:
@@ -1275,6 +1308,7 @@ class Formula:
             raise ValueError(msg)
         return self.mass * molarity * 1000.0 / density
 
+    @override
     def __eq__(self, other: object, /) -> bool:
         """Return whether formulas have same Hill notation.
 
@@ -1286,12 +1320,15 @@ class Formula:
             return NotImplemented
         return self.formula == other.formula
 
+    @override
     def __hash__(self) -> int:
         return hash(self.formula)
 
+    @override
     def __str__(self) -> str:
         return self._formula
 
+    @override
     def __repr__(self) -> str:
         return f'Formula({self._formula!r})'
 
@@ -1320,7 +1357,7 @@ class CompositionItem:
 class Composition:
     """Elemental composition.
 
-    The basic interface is an ordered ``dict[symbol, CompositionItem]]``.
+    The basic interface is an ordered ``dict[symbol, CompositionItem]``.
 
     Parameters:
         items:
@@ -1382,7 +1419,7 @@ class Composition:
         return DataFrame(data).set_index('Element')
 
     def asdict(self) -> dict[str, tuple[int, float, float]]:
-        """Return dict[symbol, tuple[symbol, count, mass, fraction]].
+        """Return dict[symbol, tuple[count, mass, fraction]].
 
         >>> Formula('2HO').composition().asdict()
         {'2H': (1, 2.0141..., 0.1118...), 'O': (1, 15.9994..., 0.8881...)}
@@ -1420,11 +1457,13 @@ class Composition:
     def __iter__(self) -> Iterator[str]:
         return iter(self._items)
 
+    @override
     def __repr__(self) -> str:
         if len(self._items) > 1:
             return f'<Composition([{self.astuple()[0]}, ...])>'
         return f'Composition({list(self.astuple())})'
 
+    @override
     def __str__(self) -> str:
         if len(self) == 0:
             return ''
@@ -1626,6 +1665,7 @@ class Spectrum:
     def __iter__(self) -> Iterator[int]:
         return iter(self._spectrum)
 
+    @override
     def __repr__(self) -> str:
         charge = f', {self._charge}' if self._charge != 0 else ''
         if len(self._spectrum) == 0:
@@ -1633,6 +1673,7 @@ class Spectrum:
         item = list(next(iter(self._spectrum.values())).astuple())
         return f'<Spectrum({{{item[0]!r}: {item!r}, ...}}{charge})>'
 
+    @override
     def __str__(self) -> str:
         if not self._spectrum:
             return ''
@@ -1707,6 +1748,7 @@ class FormulaError(ValueError):
         self.formula = formula
         ValueError.__init__(self, message, formula, position)
 
+    @override
     def __str__(self) -> str:
         if self.position < 0:
             return str(self.message)
@@ -1732,7 +1774,7 @@ def from_string(
             of common chemical groups, peptides, oligos, and mass fractions.
         groups:
             Mapping of chemical group name to formula in Hill notation.
-            The default is :py:attr:`GROUPS`.
+            Defaults to :py:attr:`GROUPS`.
         parse_groups:
             Parse chemical group names.
         parse_oligos:
@@ -1747,8 +1789,10 @@ def from_string(
         parentheses, numbers, and trailing ion charges.
 
     Raises:
-        FormulaError: Invalid formula.
-        TypeError: Non-string formula.
+        FormulaError:
+            Invalid formula.
+        TypeError:
+            Non-string formula.
 
     Examples:
         >>> from_string('Valohp')
@@ -1842,7 +1886,6 @@ def from_string(
     if parse_arithmetic:
         formula = formula.replace('.', '+')
         if '+' in formula or '*' in formula:
-            # TODO: document O2+12C is C12O2, not [12C]O2
             formula = _ARITHMETIC_PATTERN.sub(r'+(\3)\2', formula)
             # invalid lower case after operator
             m = _ARITHMETIC_INVALID_PATTERN.search(formula)
@@ -1878,7 +1921,8 @@ def from_elements(
         charge:
             Charge number.
         fmt:
-            Format strings.
+            Templates for element, isotope, and count terms, in order:
+            element, element with count, isotope, isotope with count.
 
     Examples:
         >>> from_elements({'C': {0: 4, 12: 2}}, divisor=2)
@@ -1935,7 +1979,7 @@ def from_fractions(
             same element or isotope, for example 'D' and '[2H]', are added.
         maxcount:
             Largest multiplier tried to turn atom ratios into integers.
-            Atom counts of individual elements may exceed `maxcount`.
+            Atom counts of individual elements may exceed ``maxcount``.
         precision:
             Accept the smallest multiplier for which the summed deviation of
             atom counts from integers is below
@@ -2070,7 +2114,8 @@ def from_peptide(sequence: str, /) -> str:
     """Return chemical formula for polymer of unmodified amino acids.
 
     Parameters:
-        sequence: Peptide sequence.
+        sequence:
+            Peptide sequence.
 
     Examples:
         >>> from_peptide('GG')
@@ -2171,13 +2216,13 @@ def dilution(
 ) -> tuple[float, float]:
     """Return dilution parameters using M1V1 = M2V2.
 
-    Use to calculate final concentration or volume after dilution.
-    Calculate using the formula M1V1 = M2V2.
+    Calculate final concentration or volume after dilution
+    using the formula M1V1 = M2V2.
 
     Volumes must be in the same unit; the unit does not affect the
     calculation.
 
-    Must provide either final_molarity or final_volume.
+    Provide either ``final_molarity`` or ``final_volume``.
 
     Parameters:
         molarity:
@@ -2223,7 +2268,8 @@ def hill_sorted(symbols: Iterable[str], /) -> Iterator[str]:
     """Return iterator over element symbols in order of Hill notation.
 
     Parameters:
-        symbols: Element symbols.
+        symbols:
+            Element symbols.
 
     Yields:
         Element symbols in order of Hill notation.
@@ -2246,10 +2292,11 @@ def hill_sorted(symbols: Iterable[str], /) -> Iterator[str]:
 def gcd(numbers: Iterable[int], /) -> int:
     """Return greatest common divisor of integer numbers.
 
-    Using Euclid's algorithm.
+    Use Euclid's algorithm.
 
     Parameters:
-        numbers: Integer numbers.
+        numbers:
+            Integer numbers.
 
     Examples:
         >>> gcd([4, 6])
@@ -2276,7 +2323,7 @@ def precision_digits(f: float, width: int, /) -> int:
 
     Parameters:
         f:
-            Floating point number to print in `width` characters.
+            Floating point number to print in ``width`` characters.
         width:
             Maximum length of printed number.
 
@@ -2302,7 +2349,8 @@ def split_charge(formula: str, /) -> tuple[str, int]:
     """Return formula stripped from charge, and charge.
 
     Parameters:
-        formula: Chemical formula with appended charge.
+        formula:
+            Chemical formula with appended charge.
 
     Returns:
         Chemical formula without charge, and charge number.
@@ -2580,7 +2628,7 @@ GROUPS: dict[str, str] = {
     'Hyp': 'C5H7NO2',
     'Hypp': 'C5H6NO2',
     'Ile': 'C6H11NO',
-    'Ivdde': 'C14H21O2',
+    'Ivdde': 'C13H19O2',
     'Leu': 'C6H11NO',
     'Lys': 'C6H12N2O',
     'Lysp': 'C6H11N2O',
@@ -2648,7 +2696,7 @@ ADDUCTS: dict[str, str] = {
     'ACN': 'C2H3N',  # Acetonitrile
     'DMSO': 'C2H6OS',  # Dimethyl sulfoxide
     'FA': 'CH2O2',  # Formic Acid
-    'HAc': 'CH4CO2',  # Acetate
+    'HAc': 'C2H4O2',  # Acetic acid
     'IsoProp': 'C3H8O',  # Isopropyl alcohol
     'TFA': 'C2HF3O2',  # Trifluoroacetic acid
 }
@@ -2728,10 +2776,15 @@ PREPROCESSORS: dict[str, Callable[[str], str]] = {
 
 
 def main(argv: list[str] | None = None, /) -> int:
-    """Command line usage main function.
+    """Run command line interface.
 
     Parameters:
-        argv: Command line arguments.
+        argv:
+            Command line arguments including program name.
+            By default, use ``sys.argv``.
+
+    Returns:
+        Exit status code, ``0`` for success.
 
     """
     if argv is None:
